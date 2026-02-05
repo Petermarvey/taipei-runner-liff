@@ -3,17 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>台北跑者路線決策引擎</title>
+    <title>台北跑者路線決策引擎 v2</title>
     <style>
         /* === 建築系美學 CSS 區 === */
         :root {
-            --primary-color: #2c3e50; /* 深藍灰 */
-            --accent-color: #e74c3c; /* 跑道紅 */
-            --bg-color: #ecf0f1; /* 混凝土灰白 */
+            --primary: #2c3e50;    /* 結構黑 */
+            --secondary: #95a5a6;  /* 混凝土灰 */
+            --accent: #e74c3c;     /* 跑道紅 */
+            --bg: #ecf0f1;         /* 背景白 */
+            --success: #27ae60;    /* 綠地綠 (初級) */
+            --warning: #f39c12;    /* 警示黃 (中級) */
+            --danger: #c0392b;     /* 極限紅 (高級) */
         }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -24,72 +28,115 @@
         }
         .container {
             background: #fff;
-            padding: 30px;
+            padding: 25px;
             border-radius: 16px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* 柔和陰影 */
-            text-align: center;
-            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-width: 420px;
             width: 100%;
+            position: relative;
+            overflow: hidden;
         }
+        /* 裝飾線條：像建築藍圖的標記 */
+        .container::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--success) 33%, var(--warning) 33%, var(--warning) 66%, var(--danger) 66%);
+        }
+
         h1 {
-            color: var(--primary-color);
-            font-size: 1.5rem;
-            margin-bottom: 25px;
-            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.4rem;
+            margin: 10px 0 20px 0;
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: 1px;
         }
-        /* 轉盤顯示區 */
+
+        /* === 難度選擇 Tabs === */
+        .difficulty-tabs {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            background: #f0f2f5;
+            padding: 5px;
+            border-radius: 10px;
+        }
+        .tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 10px 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        /* 選中狀態的樣式 */
+        .tab-btn.active[data-level="beginner"] { background: #fff; color: var(--success); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .tab-btn.active[data-level="intermediate"] { background: #fff; color: var(--warning); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .tab-btn.active[data-level="advanced"] { background: #fff; color: var(--danger); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        /* === 轉盤顯示區 === */
         #result-box {
-            font-size: 1.3rem;
+            font-size: 1.2rem;
             font-weight: bold;
-            color: var(--primary-color);
-            min-height: 60px;
+            color: var(--primary);
+            min-height: 70px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid #eee;
-            border-radius: 8px;
+            border: 2px dashed #bdc3c7; /* 虛線像施工圍籬 */
+            border-radius: 12px;
             margin-bottom: 20px;
             background-color: #fafafa;
-            padding: 10px;
+            padding: 15px;
+            line-height: 1.4;
         }
-        /* 抽籤按鈕 */
+        
+        /* === 抽籤按鈕 === */
         #draw-btn {
-            background-color: var(--primary-color);
+            background-color: var(--primary);
             color: white;
             border: none;
-            padding: 15px 30px;
+            padding: 16px;
             font-size: 1.1rem;
             border-radius: 50px;
             cursor: pointer;
-            transition: all 0.2s ease;
             width: 100%;
-            font-weight: 600;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(44, 62, 80, 0.3);
+            transition: transform 0.1s;
         }
-        #draw-btn:active {
-            transform: scale(0.98);
-            background-color: var(--accent-color); /* 按下變色 */
-        }
-        /* 抽中時的特效 class */
-        .highlight {
-            color: var(--accent-color) !important;
-            animation: pop 0.3s ease;
-        }
-        @keyframes pop {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); }
-            100% { transform: scale(1); }
-        }
-        /* 細節描述區 */
+        #draw-btn:active { transform: scale(0.98); }
+
+        /* === 結果特效 === */
+        .highlight { animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes pop { 0% { transform: scale(0.9); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* === 細節區 === */
         #details {
-            margin-top: 20px;
-            font-size: 0.9rem;
-            color: #666;
+            margin-top: 25px;
             text-align: left;
-            display: none; /* 預設隱藏 */
+            display: none;
             border-top: 1px solid #eee;
-            padding-top: 15px;
+            padding-top: 20px;
         }
-        .detail-item { margin-bottom: 8px; }
+        .tag {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            color: white;
+            font-weight: bold;
+        }
+        .detail-item { margin-bottom: 12px; font-size: 0.95rem; color: #555; line-height: 1.5; }
+        .label { font-weight: bold; color: var(--primary); display: block; margin-bottom: 4px; }
+
     </style>
 </head>
 <body>
@@ -97,88 +144,160 @@
 <div class="container">
     <h1>🏃 台北跑者路線決策</h1>
     
-    <div id="result-box">準備好了嗎？</div>
+    <div class="difficulty-tabs">
+        <button class="tab-btn active" data-level="beginner">😌 初級 (恢復)</button>
+        <button class="tab-btn" data-level="intermediate">😅 中級 (訓練)</button>
+        <button class="tab-btn" data-level="advanced">🔥 高級 (地獄)</button>
+    </div>
+
+    <div id="result-box">請先選擇難度<br>再按下開始</div>
     
-    <button id="draw-btn">開始隨機抽選</button>
+    <button id="draw-btn">🎲 產生路線</button>
     
     <div id="details">
-        <div class="detail-item">💪 <b>課表：</b><span id="training-txt"></span></div>
-        <div class="detail-item">🏛️ <b>觀察：</b><span id="arch-txt"></span></div>
+        <span id="level-tag" class="tag"></span>
+        <div class="detail-item">
+            <span class="label">💪 建議課表</span>
+            <span id="training-txt"></span>
+        </div>
+        <div class="detail-item">
+            <span class="label">🏛️ 建築/地景觀察</span>
+            <span id="arch-txt"></span>
+        </div>
     </div>
 </div>
 
 <script>
-    // === 資工系邏輯 JS 區 ===
-    
-    // 1. 資料庫 (與 Python 版相同)
-    const routes = {
-        "大安森林公園 (外圈)": ["輕鬆跑 (Easy Run)", "觀察信義路豪宅立面與公園邊界"],
-        "古亭河濱公園 (往景美)": ["LSD 長距離 / 配速跑", "享受開闊河岸視角，練習穩定配速"],
-        "台大校園 (椰林大道)": ["間歇跑 (Fartlek)", "欣賞伊東豊雄社科院與舊總圖對比"],
-        "中正紀念堂 (外圍)": ["節奏跑 / 核心訓練", "感受國家戲劇院屋頂斗拱結構"],
-        "仁愛路林蔭大道": ["城市路跑 (City Run)", "觀察都市紋理與樟樹光影"],
-        "劍南路 (至風櫃嘴前段)": ["山路訓練 (Hill Training)", "強化臀肌與心肺，破四必備"],
-        "休息日 (Rest Day)": ["伸展 / 按摩 / 睡覺", "去咖啡廳畫圖吧，休息為了走更長遠"]
+    // === 資料庫：依照難度分類 ===
+    const database = {
+        "beginner": {
+            color: "#27ae60",
+            name: "初級",
+            routes: {
+                "大安森林公園 (外圈)": ["恢復跑 (Recovery Run)", "觀察信義路豪宅立面與公園邊界"],
+                "中正紀念堂 (外圍)": ["核心啟動跑", "感受國家戲劇院屋頂斗拱結構"],
+                "台大校園 (椰林大道)": ["快樂跑 (Fun Run)", "欣賞舊總圖的巴洛克式拱門"],
+                "國父紀念館 (迴廊)": ["雨備輕鬆跑", "體驗王大閎建築師的現代主義飛簷"],
+                "休息日 (Rest Day)": ["伸展 / 睡覺 / 畫圖", "休息是為了走更長遠的路"]
+            }
+        },
+        "intermediate": {
+            color: "#f39c12",
+            name: "中級",
+            routes: {
+                "古亭河濱 (往景美)": ["LSD 15km / 配速跑", "享受開闊河岸，練習穩定配速"],
+                "仁愛路林蔭大道": ["城市路跑 (City Run)", "觀察都市紋理與樟樹光影"],
+                "彩虹河濱公園 (麥帥橋)": ["間歇跑 (Intervals)", "橋梁結構與夕陽光影的交錯"],
+                "基隆河右岸 (圓山段)": ["漸速跑 (Progression)", "北美館的白色方塊堆疊美學"]
+            }
+        },
+        "advanced": {
+            color: "#c0392b",
+            name: "高級",
+            routes: {
+                "劍南路 (至風櫃嘴)": ["山路訓練 (Hill Repeats)", "強化臀肌與心肺，破四必備"],
+                "貓空 (恆光橋上)": ["長距離爬坡", "體驗山區地形與茶園景觀"],
+                "陽明山 (巴拉卡公路)": ["高強度耐力", "雲霧繚繞中的蜿蜒道路線條"],
+                "福和橋至淡水 (來回)": ["超長距離 (30km+)", "意志力與補給策略的極限測試"],
+		"陽明山十連峰": ["爆長距離 (30km+)", "你瘋了嗎"]
+            }
+        }
     };
-    const routeKeys = Object.keys(routes);
 
+    // === 變數設定 ===
+    let currentLevel = "beginner"; // 預設初級
+    const tabs = document.querySelectorAll('.tab-btn');
     const resultBox = document.getElementById('result-box');
     const drawBtn = document.getElementById('draw-btn');
     const detailsDiv = document.getElementById('details');
+    const levelTag = document.getElementById('level-tag');
     const trainingTxt = document.getElementById('training-txt');
     const archTxt = document.getElementById('arch-txt');
-
     let isAnimating = false;
 
+    // === 1. 難度切換邏輯 ===
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            if(isAnimating) return; // 抽籤中鎖定切換
+            
+            // UI 更新
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            
+            // 狀態更新
+            currentLevel = tab.dataset.level;
+            
+            // 重置顯示
+            resultBox.innerHTML = `已選擇：${database[currentLevel].name}<br>準備抽選`;
+            resultBox.style.color = database[currentLevel].color;
+            resultBox.style.borderColor = database[currentLevel].color;
+            detailsDiv.style.display = 'none';
+        });
+    });
+
+    // === 2. 抽籤邏輯 ===
     drawBtn.addEventListener('click', function() {
-        if (isAnimating) return; // 防止重複點擊
+        if (isAnimating) return;
         isAnimating = true;
         
-        // 重置介面
-        drawBtn.textContent = "抽選中...";
-        drawBtn.style.backgroundColor = "#95a5a6"; // 灰色
+        // UI 鎖定
+        drawBtn.textContent = "運算中...";
+        drawBtn.style.backgroundColor = "#95a5a6";
         detailsDiv.style.display = 'none';
         resultBox.classList.remove('highlight');
+        
+        // 取得當前難度的路線池
+        const pool = database[currentLevel].routes;
+        const keys = Object.keys(pool);
 
         let counter = 0;
-        let speed = 50; // 初始速度 (毫秒)
-        
-        // 2. 動畫邏輯：利用 setTimeout 遞迴製造變速效果
+        let speed = 50;
+
+        // 動畫遞迴
         function animate() {
-            // 隨機顯示一個暫時的結果
-            let tempChoice = routeKeys[Math.floor(Math.random() * routeKeys.length)];
+            let tempChoice = keys[Math.floor(Math.random() * keys.length)];
             resultBox.textContent = tempChoice;
 
-            // 控制速度變慢，製造緊張感
-            if (counter < 10) speed += 10;      // 前10次稍微變慢
-            else if (counter < 20) speed += 30; // 之後明顯變慢
-            else speed += 60;                   // 最後非常慢
+            if (counter < 10) speed += 10;
+            else if (counter < 20) speed += 30;
+            else speed += 60;
 
-            // 停止條件
             if (counter > 25) {
-                finalizeResult(tempChoice);
+                finalizeResult(tempChoice, pool);
             } else {
                 counter++;
                 setTimeout(animate, speed);
             }
         }
-        
-        animate(); // 開始動畫
+        animate();
     });
 
-    // 3. 顯示最終結果
-    function finalizeResult(finalChoice) {
-        resultBox.textContent = finalChoice;
-        resultBox.classList.add('highlight'); // 加上特效
+    // === 3. 顯示結果 ===
+    function finalizeResult(choice, pool) {
+        // 資料填入
+        resultBox.textContent = choice;
+        resultBox.classList.add('highlight');
+        resultBox.style.color = database[currentLevel].color;
         
-        trainingTxt.textContent = routes[finalChoice][0];
-        archTxt.textContent = routes[finalChoice][1];
-        detailsDiv.style.display = 'block'; // 顯示細節
+        const data = pool[choice];
+        trainingTxt.textContent = data[0];
+        archTxt.textContent = data[1];
         
-        drawBtn.textContent = "再抽一次";
-        drawBtn.style.backgroundColor = ""; // 回復原色
+        // Tag 樣式
+        levelTag.textContent = database[currentLevel].name;
+        levelTag.style.backgroundColor = database[currentLevel].color;
+        
+        detailsDiv.style.display = 'block';
+        
+        // 按鈕復原
+        drawBtn.textContent = "🎲 再抽一次";
+        drawBtn.style.backgroundColor = ""; 
         isAnimating = false;
     }
+
+    // 初始化：觸發一次點擊初級，讓畫面正確載入
+    document.querySelector('[data-level="beginner"]').click();
+
 </script>
 
 </body>
