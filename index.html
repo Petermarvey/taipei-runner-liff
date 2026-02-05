@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台北跑者路線決策引擎</title>
+    <style>
+        /* === 建築系美學 CSS 區 === */
+        :root {
+            --primary-color: #2c3e50; /* 深藍灰 */
+            --accent-color: #e74c3c; /* 跑道紅 */
+            --bg-color: #ecf0f1; /* 混凝土灰白 */
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* 柔和陰影 */
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        /* 轉盤顯示區 */
+        #result-box {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background-color: #fafafa;
+            padding: 10px;
+        }
+        /* 抽籤按鈕 */
+        #draw-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            font-weight: 600;
+        }
+        #draw-btn:active {
+            transform: scale(0.98);
+            background-color: var(--accent-color); /* 按下變色 */
+        }
+        /* 抽中時的特效 class */
+        .highlight {
+            color: var(--accent-color) !important;
+            animation: pop 0.3s ease;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        /* 細節描述區 */
+        #details {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #666;
+            text-align: left;
+            display: none; /* 預設隱藏 */
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .detail-item { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏃 台北跑者路線決策</h1>
+    
+    <div id="result-box">準備好了嗎？</div>
+    
+    <button id="draw-btn">開始隨機抽選</button>
+    
+    <div id="details">
+        <div class="detail-item">💪 <b>課表：</b><span id="training-txt"></span></div>
+        <div class="detail-item">🏛️ <b>觀察：</b><span id="arch-txt"></span></div>
+    </div>
+</div>
+
+<script>
+    // === 資工系邏輯 JS 區 ===
+    
+    // 1. 資料庫 (與 Python 版相同)
+    const routes = {
+        "大安森林公園 (外圈)": ["輕鬆跑 (Easy Run)", "觀察信義路豪宅立面與公園邊界"],
+        "古亭河濱公園 (往景美)": ["LSD 長距離 / 配速跑", "享受開闊河岸視角，練習穩定配速"],
+        "台大校園 (椰林大道)": ["間歇跑 (Fartlek)", "欣賞伊東豊雄社科院與舊總圖對比"],
+        "中正紀念堂 (外圍)": ["節奏跑 / 核心訓練", "感受國家戲劇院屋頂斗拱結構"],
+        "仁愛路林蔭大道": ["城市路跑 (City Run)", "觀察都市紋理與樟樹光影"],
+        "劍南路 (至風櫃嘴前段)": ["山路訓練 (Hill Training)", "強化臀肌與心肺，破四必備"],
+        "休息日 (Rest Day)": ["伸展 / 按摩 / 睡覺", "去咖啡廳畫圖吧，休息為了走更長遠"]
+    };
+    const routeKeys = Object.keys(routes);
+
+    const resultBox = document.getElementById('result-box');
+    const drawBtn = document.getElementById('draw-btn');
+    const detailsDiv = document.getElementById('details');
+    const trainingTxt = document.getElementById('training-txt');
+    const archTxt = document.getElementById('arch-txt');
+
+    let isAnimating = false;
+
+    drawBtn.addEventListener('click', function() {
+        if (isAnimating) return; // 防止重複點擊
+        isAnimating = true;
+        
+        // 重置介面
+        drawBtn.textContent = "抽選中...";
+        drawBtn.style.backgroundColor = "#95a5a6"; // 灰色
+        detailsDiv.style.display = 'none';
+        resultBox.classList.remove('highlight');
+
+        let counter = 0;
+        let speed = 50; // 初始速度 (毫秒)
+        
+        // 2. 動畫邏輯：利用 setTimeout 遞迴製造變速效果
+        function animate() {
+            // 隨機顯示一個暫時的結果
+            let tempChoice = routeKeys[Math.floor(Math.random() * routeKeys.length)];
+            resultBox.textContent = tempChoice;
+
+            // 控制速度變慢，製造緊張感
+            if (counter < 10) speed += 10;      // 前10次稍微變慢
+            else if (counter < 20) speed += 30; // 之後明顯變慢
+            else speed += 60;                   // 最後非常慢
+
+            // 停止條件
+            if (counter > 25) {
+                finalizeResult(tempChoice);
+            } else {
+                counter++;
+                setTimeout(animate, speed);
+            }
+        }
+        
+        animate(); // 開始動畫
+    });
+
+    // 3. 顯示最終結果
+    function finalizeResult(finalChoice) {
+        resultBox.textContent = finalChoice;
+        resultBox.classList.add('highlight'); // 加上特效
+        
+        trainingTxt.textContent = routes[finalChoice][0];
+        archTxt.textContent = routes[finalChoice][1];
+        detailsDiv.style.display = 'block'; // 顯示細節
+        
+        drawBtn.textContent = "再抽一次";
+        drawBtn.style.backgroundColor = ""; // 回復原色
+        isAnimating = false;
+    }
+</script>
+
+</body>
+</html>
